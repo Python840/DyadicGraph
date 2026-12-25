@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=77.0.3"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "dyadicgraph"
+version = "0.1.0"
+description = "Exact cycle analysis, graph enumeration, and reproducible computational graph theory experiments"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+authors = [{name = "DyadicGraph contributors"}]
+keywords = ["graph-theory", "combinatorics", "cycles", "enumeration", "research"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Science/Research",
+    "Programming Language :: Python :: 3",
+    "Topic :: Scientific/Engineering :: Mathematics",
+]
+dependencies = []
+
+[project.urls]
+Repository = "https://github.com/Python840/DyadicGraph"
+Issues = "https://github.com/Python840/DyadicGraph/issues"
+
+[project.scripts]
+dyadicgraph = "dyadicgraph.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
