@@ -22,6 +22,16 @@ def powers_of_two(max_length: int) -> tuple[int, ...]:
     return tuple(result)
 
 
+def _normalize_lengths(lengths: Iterable[int]) -> set[int]:
+    """Validate before deduplication (e.g. 3 and 3.0 compare equal)."""
+    requested = set()
+    for k in lengths:
+        if type(k) is not int or k < 3:
+            raise ValueError("cycle lengths must be integers >= 3")
+        requested.add(k)
+    return requested
+
+
 def _core(g: Graph) -> set[int]:
     """The 2-core retains every vertex of every cycle."""
     degree = list(g.degrees)
@@ -51,12 +61,7 @@ def simple_cycles(g: Graph, lengths: Iterable[int] | None = None,
     """
     if max_length is not None and (type(max_length) is not int or max_length < 0):
         raise ValueError("max_length must be a nonnegative integer")
-    if lengths is not None:
-        requested = set(lengths)
-        if any(type(k) is not int or k < 3 for k in requested):
-            raise ValueError("cycle lengths must be integers >= 3")
-    else:
-        requested = None
+    requested = _normalize_lengths(lengths) if lengths is not None else None
     limit = min(g.order, max_length if max_length is not None else g.order)
     if requested is not None:
         requested = {k for k in requested if k <= limit}
@@ -102,9 +107,10 @@ def cycle_spectrum(g: Graph, *, max_length: int | None = None) -> dict[int, int]
 
 def verify_cycle(g: Graph, cycle: Iterable[int], lengths: Iterable[int] | None = None) -> bool:
     """Check a purported positive witness independently of the search algorithm."""
+    requested = _normalize_lengths(lengths) if lengths is not None else None
     path = tuple(cycle)
     if len(path) < 3 or any(type(v) is not int or not 0 <= v < g.order for v in path):
         return False
-    if len(set(path)) != len(path) or (lengths is not None and len(path) not in set(lengths)):
+    if len(set(path)) != len(path) or (requested is not None and len(path) not in requested):
         return False
     return all(v in g.adjacency[u] for u, v in zip(path, path[1:] + path[:1]))

@@ -64,9 +64,11 @@ class GraphTests(unittest.TestCase):
         self.assertIsNone(find_cycle(g, [9]))
         self.assertTrue(verify_cycle(g, find_dyadic_cycle(g), [4]))
         self.assertIsNone(find_dyadic_cycle(cycle_graph(7)))
-        for bad in ([2], [-3], [3.5], [True]):
+        for bad in ([2], [-3], [3.5], [True], [3, 3.0], [3.0, 3]):
             with self.assertRaises(ValueError):
                 list(simple_cycles(g, bad))
+            with self.assertRaises(ValueError):
+                verify_cycle(g, [0, 1, 2], bad)
 
     def test_witness_validation(self):
         g = cycle_graph(4)

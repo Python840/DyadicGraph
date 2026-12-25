@@ -5,8 +5,10 @@ from __future__ import annotations
 from .graph import Graph
 
 
-def read_edges(text: str) -> Graph:
-    """Read 'n ORDER' followed by whitespace-separated edge pairs; # comments."""
+def read_edges(text: str, *, max_order: int = 10000) -> Graph:
+    """Read 'n ORDER' followed by edge pairs; # comments; configurable order guard."""
+    if type(max_order) is not int or max_order < 0:
+        raise ValueError("max_order must be a nonnegative integer")
     lines = [line.partition("#")[0].strip() for line in text.splitlines()]
     tokens = [line.split() for line in lines if line]
     if not tokens or len(tokens[0]) != 2 or tokens[0][0] != "n":
@@ -18,6 +20,8 @@ def read_edges(text: str) -> Graph:
         edges = [(int(u), int(v)) for u, v in tokens[1:]]
     except ValueError as exc:
         raise ValueError("order and vertex labels must be integers") from exc
+    if n > max_order:
+        raise ValueError("edge-list order exceeds configured limit")
     return Graph(n, edges)
 
 

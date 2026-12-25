@@ -84,6 +84,13 @@ For batch use, prefer `--summary-only` if individual witness records are not nee
   welcome. The original research archive and unpublished proof drafts are not
   included.
 
+## Provenance
+
+The original implementation and documentation were AI-assisted and prepared for
+this independent, maintainer-led project. Claims in the reproduction record
+refer to explicitly bounded computations and tests, not external peer review or
+verified mathematical breakthroughs.
+
 ## Development
 
 ```sh

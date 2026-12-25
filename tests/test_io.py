@@ -34,3 +34,10 @@ class FormatTests(unittest.TestCase):
         for s in ["", "4\n0 1", "n -1", "n 4\n0 1 2", "n 3\n0 a", "n 3\n0 1\n1 0"]:
             with self.subTest(s=s), self.assertRaises(ValueError):
                 read_edges(s)
+
+    def test_edge_order_guard(self):
+        with self.assertRaises(ValueError):
+            read_edges("n 10001")
+        with self.assertRaises(ValueError):
+            read_edges("n 5", max_order=4)
+        self.assertEqual(read_edges("n 5", max_order=5), Graph(5))

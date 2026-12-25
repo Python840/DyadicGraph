@@ -3,8 +3,8 @@
 A source wheel was built and installed with Python 3.12.16 on Linux. All 20
 unittest methods passed, including independent permutation enumeration over
 1,100 simple labeled graphs (all orders 0 through 5) and checks of graph6
-round trips, girth, bipartitions and witnesses. Other Python matrix versions
-are configured for CI but were not run locally.
+round trips, girth, bipartitions and witnesses. The [CI run](https://github.com/Python840/DyadicGraph/actions/runs/51783843281)
+passed installation, tests and a census on Python 3.10, 3.11, 3.12 and 3.13.
 
 Two bounded baseline runs:
 
@@ -26,3 +26,9 @@ These are bounded regression checks, not new mathematical discoveries or evidenc
 of external adoption. The order-six run was performed with the toolkit's own
 generator and finder; independent exhaustive differential tests cover through
 order five.
+
+An independent follow-up differential check on all 32,768 labeled graphs of
+order six compared cycle spectra, girth, bipartiteness, target-cycle existence,
+and degree-filtered enumeration to raw edge masks and permutation references.
+It reproduced the 1,858 minimum-degree-three graphs and all contain a 4-cycle.
+The reference is retained in `tests/test_order6_reference.py` for replay.

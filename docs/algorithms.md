@@ -45,8 +45,8 @@ The two BFS tree paths with that edge contain a simple cycle after removing
 their shared prefix, so each candidate upper-bounds the true girth. Starting
 BFS on a shortest cycle yields a non-tree edge of that cycle whose endpoint
 distances sum to at most the cycle length minus one; hence the minimum
-candidate is exactly the girth. Forests have no candidate. Components and
-bipartition take O(n+m); girth takes O(n(n+m)).
+candidate is exactly the girth. Forests have no candidate. Bipartition takes O(n+m); components take O(n+m+n log n) including
+sorting for canonical output. Girth takes O(n(n+m)).
 
 ## Evidence model
 
