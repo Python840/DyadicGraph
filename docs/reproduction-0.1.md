@@ -24,7 +24,7 @@ python benchmarks/run.py --order 6 --min-degree 3 --length 4
 
 These are bounded regression checks, not new mathematical discoveries or evidence
 of external adoption. The order-six run was performed with the toolkit's own
-generator and finder; independent exhaustive differential tests cover through
+generator and finder; the initial independent exhaustive differential tests had covered through
 order five.
 
 An independent follow-up differential check on all 32,768 labeled graphs of

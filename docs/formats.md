@@ -4,7 +4,8 @@
 
 The first noncomment line is `n ORDER`. Each subsequent noncomment line contains
 two distinct vertex numbers in the range [0, ORDER). Whitespace and # comments
-are permitted. The default order guard is 10,000 (configurable via the Python\nAPI). All edges are undirected; duplicate edges (including reversed
+are permitted. The default order guard is 10,000 (configurable via the Python
+API). All edges are undirected; duplicate edges (including reversed
 ones) are rejected. An explicit order preserves isolates.
 
 ## graph6
