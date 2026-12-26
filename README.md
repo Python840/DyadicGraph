@@ -65,9 +65,30 @@ For batch use, prefer `--summary-only` if individual witness records are not nee
 
 ### Input and output
 
+- [Desktop App & Web App Guide](docs/desktop.md)
 - [Formats and CLI contract](docs/formats.md)
 - [Algorithm correctness and complexity](docs/algorithms.md)
 - [Example experiments and reproducibility protocol](docs/experiments.md)
+
+## Desktop App (`.exe`) & Static Website
+
+An interactive UI lives in `desktop/` and covers every `dyadicgraph` command (`inspect`, `find`, `spectrum`, `verify`, `enumerate`, `scan`, `census`, plus `.edges`/`graph6` import and induced subgraphs).
+
+- **Prebuilt binaries & web bundle:** Download from the [GitHub Releases](https://github.com/Python840/DyadicGraph/releases) page.
+- **Build the Windows `.exe` (Tauri v2):**
+  ```sh
+  cd desktop
+  npm install
+  npm run build
+  ```
+- **Build as a static website (`desktop/dist-web/`):**
+  ```sh
+  cd desktop
+  npm run build:web
+  npm run preview:web
+  ```
+
+See [docs/desktop.md](docs/desktop.md) for full usage instructions, keyboard shortcuts, and prerequisites.
 
 ## Scope and limitations
 

@@ -1,0 +1,16 @@
+{
+  "name": "dyadicgraph-desktop",
+  "version": "0.1.0",
+  "private": true,
+  "description": "DyadicGraph desktop (.exe via Tauri v2) and static website UI",
+  "scripts": {
+    "tauri": "tauri",
+    "dev": "tauri dev",
+    "build": "tauri build",
+    "build:web": "node scripts/build-web.mjs",
+    "preview:web": "npx http-server dist-web -p 4173 -c-1"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.2.0"
+  }
+}

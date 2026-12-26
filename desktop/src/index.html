@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DyadicGraph</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Minimal macOS-style Window Toolbar -->
+    <header class="titlebar" data-tauri-drag-region>
+      <div class="titlebar-left">
+        <div class="brand-mark" data-tip="DyadicGraph v0.1.0" data-tip-sub="Exact computational graph theory toolkit">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <circle cx="8" cy="2.5" r="1.6" fill="currentColor" />
+            <circle cx="13.2" cy="6.3" r="1.6" fill="currentColor" />
+            <circle cx="11.2" cy="12.6" r="1.6" fill="currentColor" />
+            <circle cx="4.8" cy="12.6" r="1.6" fill="currentColor" />
+            <circle cx="2.8" cy="6.3" r="1.6" fill="currentColor" />
+            <path d="M8 2.5L13.2 6.3L11.2 12.6L4.8 12.6L2.8 6.3Z" stroke="currentColor" stroke-width="1.15" stroke-opacity="0.55" />
+            <path d="M8 2.5L11.2 12.6L2.8 6.3L13.2 6.3L4.8 12.6Z" stroke="currentColor" stroke-width="0.9" stroke-opacity="0.3" />
+          </svg>
+        </div>
+
+        <!-- Graph Picker Trigger -->
+        <button
+          id="graph-picker-btn"
+          class="graph-picker-trigger"
+          type="button"
+          popovertarget="graph-picker-popover"
+          data-tip="Switch example graph"
+          data-tip-sub="Petersen, K₄, C₇, Cube Q₃, or C₄ ∪ K₂"
+          data-tip-kbd="⌘K"
+        >
+          <span class="graph-picker-name" id="active-graph-name">Petersen</span>
+          <span class="graph-picker-meta" id="active-graph-meta">10v · 15e</span>
+          <svg class="chevron" width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+            <path d="M3 4.5L6 7.5L9 4.5" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </button>
+
+        <div id="graph-picker-popover" popover="auto" class="apple-popover graph-menu">
+          <div class="popover-section-label">Example Graphs</div>
+          <div id="graph-menu-list" class="menu-list"></div>
+          <div class="popover-divider"></div>
+          <button type="button" class="menu-item" id="open-io-from-menu">
+            <span class="menu-item-main">
+              <span class="menu-item-title">Import or Export…</span>
+              <span class="menu-item-sub">Edge list (.edges) or graph6</span>
+            </span>
+            <kbd class="kbd">⌘I</kbd>
+          </button>
+        </div>
+      </div>
+
+      <!-- Center Segmented Control -->
+      <nav class="segmented-control main-segments" role="tablist" aria-label="Workspace mode">
+        <div class="segment-thumb" id="main-segment-thumb" aria-hidden="true"></div>
+        <button role="tab" aria-selected="true" class="segment-btn is-active" data-mode="inspect"
+          data-tip="Inspect" data-tip-sub="Invariants, components, bipartition, girth, induced subgraph" data-tip-kbd="1">
+          Inspect
+        </button>
+        <button role="tab" aria-selected="false" class="segment-btn" data-mode="cycles"
+          data-tip="Cycles" data-tip-sub="Find witness, cycle spectrum, and witness verification" data-tip-kbd="2">
+          Cycles
+        </button>
+        <button role="tab" aria-selected="false" class="segment-btn" data-mode="catalog"
+          data-tip="Catalog" data-tip-sub="Enumerate, scan graph6 streams, and order ≤ 7 census" data-tip-kbd="3">
+          Catalog
+        </button>
+      </nav>
+
+      <!-- Right Utility Actions -->
+      <div class="titlebar-right">
+        <button type="button" class="icon-btn" id="btn-io-sheet"
+          aria-label="Formats and I/O"
+          data-tip="Formats & I/O" data-tip-sub="Inspect .edges and canonical graph6" data-tip-kbd="⌘I">
+          <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M5.5 4.5L2.5 8L5.5 11.5M10.5 4.5L13.5 8L10.5 11.5" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </button>
+
+        <button type="button" class="icon-btn" id="btn-json-drawer"
+          aria-label="CLI JSON Output"
+          data-tip="CLI Output Preview" data-tip-sub="Exact JSON / JSONL contract" data-tip-kbd="⌘J">
+          <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <rect x="2" y="2.5" width="12" height="11" rx="2.2" stroke="currentColor" stroke-width="1.3" />
+            <path d="M5 6.2L7 8L5 9.8M8.5 9.8H11" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="workspace">
+      <!-- Interactive Obsidian Graph Canvas -->
+      <section class="stage" aria-label="Graph visualization">
+        <div class="stage-grid" aria-hidden="true"></div>
+        <svg id="graph-svg" class="graph-svg" role="img" aria-label="Interactive graph canvas">
+          <defs>
+            <radialGradient id="node-grad-default" cx="35%" cy="30%" r="70%">
+              <stop offset="0%" stop-color="#3a3a40" />
+              <stop offset="100%" stop-color="#161619" />
+            </radialGradient>
+            <radialGradient id="node-grad-blue" cx="35%" cy="30%" r="70%">
+              <stop offset="0%" stop-color="#4da3ff" />
+              <stop offset="100%" stop-color="#0a84ff" />
+            </radialGradient>
+            <radialGradient id="node-grad-green" cx="35%" cy="30%" r="70%">
+              <stop offset="0%" stop-color="#5ee380" />
+              <stop offset="100%" stop-color="#24a846" />
+            </radialGradient>
+            <radialGradient id="node-grad-amber" cx="35%" cy="30%" r="70%">
+              <stop offset="0%" stop-color="#ffbd59" />
+              <stop offset="100%" stop-color="#d97d00" />
+            </radialGradient>
+            <radialGradient id="node-grad-red" cx="35%" cy="30%" r="70%">
+              <stop offset="0%" stop-color="#ff746b" />
+              <stop offset="100%" stop-color="#d92b21" />
+            </radialGradient>
+            <filter id="glow-blue" x="-40%" y="-40%" width="180%" height="180%">
+              <feGaussianBlur stdDeviation="4" result="blur" />
+              <feMerge>
+                <feMergeNode in="blur" />
+                <feMergeNode in="SourceGraphic" />
+              </feMerge>
+            </filter>
+          </defs>
+          <g id="viewport-group">
+            <g id="edges-layer"></g>
+            <g id="highlight-layer"></g>
+            <g id="nodes-layer"></g>
+          </g>
+        </svg>
+
+        <!-- Subtle Top-Left Canvas Caption -->
+        <div class="canvas-caption" id="canvas-caption">
+          <span class="caption-g6" id="caption-g6" data-tip="Canonical graph6 encoding" data-tip-sub="Click to copy">IheA@GUAo</span>
+          <span class="caption-sep">·</span>
+          <span class="caption-note" id="caption-note">Drag vertices to rearrange</span>
+        </div>
+
+        <!-- Floating Bottom Glass Dock -->
+        <div class="canvas-dock">
+          <div class="dock-group" role="group" aria-label="Graph overlay">
+            <button type="button" class="dock-btn is-active" data-overlay="default"
+              data-tip="Default View" data-tip-sub="Neutral vertices and active cycle overlay">Default</button>
+            <button type="button" class="dock-btn" data-overlay="bipartition"
+              data-tip="Bipartition" data-tip-sub="2-color vertex partitions if bipartite">Bipartition</button>
+            <button type="button" class="dock-btn" data-overlay="components"
+              data-tip="Components" data-tip-sub="Tint connected components separately">Components</button>
+            <button type="button" class="dock-btn" data-overlay="induced"
+              data-tip="Induced Subgraph" data-tip-sub="Click vertices to select an induced subgraph">Induced</button>
+          </div>
+          <div class="dock-divider"></div>
+          <div class="dock-group">
+            <button type="button" class="dock-icon-btn" id="btn-zoom-out" aria-label="Zoom out" data-tip="Zoom Out" data-tip-kbd="−">
+              <svg width="13" height="13" viewBox="0 0 14 14" fill="none"><path d="M3 7H11" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+            </button>
+            <button type="button" class="dock-icon-btn" id="btn-reset-view" aria-label="Reset layout" data-tip="Reset Layout & Zoom" data-tip-kbd="0">
+              <svg width="13" height="13" viewBox="0 0 14 14" fill="none"><path d="M2.5 7A4.5 4.5 0 1 1 3.9 10.2M2.5 10.5V7.5H5.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+            <button type="button" class="dock-icon-btn" id="btn-zoom-in" aria-label="Zoom in" data-tip="Zoom In" data-tip-kbd="+">
+              <svg width="13" height="13" viewBox="0 0 14 14" fill="none"><path d="M7 3V11M3 7H11" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Floating Inspector -->
+      <aside class="inspector" aria-label="Inspector">
+        <!-- MODE 1: INSPECT -->
+        <div class="inspector-view is-active" id="view-inspect">
+          <div class="inspector-header">
+            <h2 class="inspector-title">Invariants</h2>
+            <span class="cmd-tag" data-tip="CLI equivalent" data-tip-sub="dyadicgraph inspect">inspect</span>
+          </div>
+
+          <div class="metrics-grid" id="metrics-grid">
+            <!-- Populated by JS -->
+          </div>
+
+          <div class="inspector-section">
+            <div class="section-row">
+              <h3 class="section-label">Degree Histogram</h3>
+              <span class="section-meta" id="degree-range-meta">δ = 3 · Δ = 3</span>
+            </div>
+            <div class="histogram" id="degree-histogram"></div>
+          </div>
+
+          <div class="inspector-section">
+            <div class="section-row">
+              <h3 class="section-label">Components</h3>
+              <span class="section-meta" id="components-meta">1 component</span>
+            </div>
+            <div class="chip-list" id="components-list"></div>
+          </div>
+
+          <div class="inspector-section">
+            <div class="section-row">
+              <h3 class="section-label">Bipartition</h3>
+              <span class="section-meta" id="bipartite-status">Not bipartite</span>
+            </div>
+            <div class="bipartition-box" id="bipartition-box"></div>
+          </div>
+
+          <div class="inspector-section">
+            <div class="section-row">
+              <h3 class="section-label">Induced Subgraph</h3>
+              <button type="button" class="link-btn" id="btn-toggle-induced-select"
+                data-tip="Select vertices on canvas" data-tip-sub="Computes induced_subgraph(g, vertices) and new → old mapping">
+                Select on canvas
+              </button>
+            </div>
+            <div class="induced-box" id="induced-box">
+              <div class="vertex-picker" id="induced-vertex-picker"></div>
+              <div class="mapping-preview" id="induced-mapping-preview"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- MODE 2: CYCLES (Find / Spectrum / Verify) -->
+        <div class="inspector-view" id="view-cycles">
+          <div class="sub-segments" role="tablist" aria-label="Cycle tools">
+            <button role="tab" aria-selected="true" class="sub-seg-btn is-active" data-cycle-tab="find">Find</button>
+            <button role="tab" aria-selected="false" class="sub-seg-btn" data-cycle-tab="spectrum">Spectrum</button>
+            <button role="tab" aria-selected="false" class="sub-seg-btn" data-cycle-tab="verify">Verify</button>
+          </div>
+
+          <!-- Subtab: Find -->
+          <div class="sub-panel is-active" id="cycle-panel-find">
+            <div class="inspector-header compact">
+              <h2 class="inspector-title">Find Witness</h2>
+              <span class="cmd-tag" data-tip="CLI equivalent" data-tip-sub="dyadicgraph find">find</span>
+            </div>
+
+            <div class="field-group">
+              <div class="section-row">
+                <span class="field-label">Target Lengths</span>
+                <span class="field-hint" data-tip="Mutually exclusive CLI flags" data-tip-sub="--dyadic searches 4, 8, 16… ≤ n; --length L requires integers ≥ 3">?</span>
+              </div>
+              <div class="pill-toggle">
+                <button type="button" class="pill-opt is-active" data-find-mode="dyadic"
+                  data-tip="Powers of two" data-tip-sub="4, 8, 16, … up to graph order">Dyadic (2ᵏ)</button>
+                <button type="button" class="pill-opt" data-find-mode="custom"
+                  data-tip="Custom lengths" data-tip-sub="Specify one or more integer lengths ≥ 3">Custom</button>
+              </div>
+
+              <div id="find-dyadic-info" class="inline-note">
+                Targets for n = <span id="dyadic-n">10</span>: <code id="dyadic-targets">4, 8</code>
+              </div>
+
+              <div id="find-custom-wrap" class="custom-lengths-wrap is-hidden">
+                <input type="text" id="find-lengths-input" class="apple-input mono" value="5, 7" placeholder="e.g. 4, 5, 7" aria-label="Custom cycle lengths" />
+                <div class="input-help">Comma or space separated integers ≥ 3</div>
+              </div>
+            </div>
+
+            <button type="button" class="primary-btn" id="btn-run-find">
+              Search Exact Witness
+            </button>
+
+            <div class="result-card" id="find-result-card">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+
+          <!-- Subtab: Spectrum -->
+          <div class="sub-panel" id="cycle-panel-spectrum">
+            <div class="inspector-header compact">
+              <h2 class="inspector-title">Cycle Spectrum</h2>
+              <span class="cmd-tag" data-tip="CLI equivalent" data-tip-sub="dyadicgraph spectrum">spectrum</span>
+            </div>
+
+            <div class="field-group">
+              <div class="section-row">
+                <label class="field-label" for="spectrum-max-length">Max Length Cap</label>
+                <span class="section-meta mono" id="spectrum-max-label">All (≤ 10)</span>
+              </div>
+              <div class="slider-row">
+                <input type="range" id="spectrum-max-length" class="apple-slider" min="3" max="10" value="10" />
+                <label class="mini-check" data-tip="Unbounded spectrum" data-tip-sub="Sets --max-length to null">
+                  <input type="checkbox" id="spectrum-unbounded" checked />
+                  <span>All</span>
+                </label>
+              </div>
+            </div>
+
+            <div class="spectrum-chart" id="spectrum-chart"></div>
+            <div class="inline-note subtle">Click any bar to animate a canonical witness of that length on the canvas.</div>
+          </div>
+
+          <!-- Subtab: Verify -->
+          <div class="sub-panel" id="cycle-panel-verify">
+            <div class="inspector-header compact">
+              <h2 class="inspector-title">Verify Witness</h2>
+              <span class="cmd-tag" data-tip="CLI equivalent" data-tip-sub="dyadicgraph verify --cycle ...">verify</span>
+            </div>
+
+            <div class="field-group">
+              <div class="section-row">
+                <label class="field-label" for="verify-cycle-input">Vertex Sequence</label>
+                <button type="button" class="link-btn" id="btn-verify-pick"
+                  data-tip="Interactive path builder" data-tip-sub="Click vertices on the canvas to append to the witness">
+                  Click canvas
+                </button>
+              </div>
+              <input type="text" id="verify-cycle-input" class="apple-input mono" value="0 1 2 3 4" placeholder="0 1 2 3" />
+              <div class="input-help">Omit repeated closing vertex · vertices in [0, n)</div>
+            </div>
+
+            <div class="field-group">
+              <label class="field-label" for="verify-lengths-input">Optional Length Filter</label>
+              <input type="text" id="verify-lengths-input" class="apple-input mono" value="" placeholder="Any length ≥ 3" />
+            </div>
+
+            <div class="btn-row">
+              <button type="button" class="primary-btn" id="btn-run-verify">Verify Cycle</button>
+              <button type="button" class="secondary-btn" id="btn-clear-verify">Clear</button>
+            </div>
+
+            <div class="result-card" id="verify-result-card">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+        </div>
+
+        <!-- MODE 3: CATALOG (Enumerate / Scan / Census) -->
+        <div class="inspector-view" id="view-catalog">
+          <div class="sub-segments" role="tablist" aria-label="Catalog tools">
+            <button role="tab" aria-selected="true" class="sub-seg-btn is-active" data-cat-tab="census">Census</button>
+            <button role="tab" aria-selected="false" class="sub-seg-btn" data-cat-tab="scan">Scan</button>
+            <button role="tab" aria-selected="false" class="sub-seg-btn" data-cat-tab="enumerate">Enumerate</button>
+          </div>
+
+          <!-- Subtab: Census -->
+          <div class="sub-panel is-active" id="cat-panel-census">
+            <div class="inspector-header compact">
+              <h2 class="inspector-title">Exhaustive Census</h2>
+              <span class="cmd-tag" data-tip="CLI equivalent" data-tip-sub="dyadicgraph census ORDER">census</span>
+            </div>
+
+            <div class="two-col">
+              <div class="field-group">
+                <label class="field-label" for="census-order">Order (0–7)</label>
+                <select id="census-order" class="apple-select mono">
+                  <option value="4">n = 4 (labeled)</option>
+                  <option value="5" selected>n = 5 (labeled)</option>
+                  <option value="6">n = 6 (labeled)</option>
+                  <option value="7">n = 7 (labeled)</option>
+                </select>
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="census-min-deg">Min Degree (δ)</label>
+                <input type="number" id="census-min-deg" class="apple-input mono" min="0" max="6" value="3" />
+              </div>
+            </div>
+
+            <div class="field-group">
+              <div class="pill-toggle">
+                <button type="button" class="pill-opt is-active" data-census-mode="dyadic">Dyadic (2ᵏ)</button>
+                <button type="button" class="pill-opt" data-census-mode="custom">Custom L</button>
+              </div>
+              <input type="text" id="census-lengths" class="apple-input mono is-hidden" value="4" placeholder="e.g. 4, 5" />
+            </div>
+
+            <label class="toggle-row">
+              <span>Summary only <code class="tiny-code">--summary-only</code></span>
+              <input type="checkbox" id="census-summary-only" class="apple-switch" />
+            </label>
+
+            <div class="summary-banner" id="census-summary-banner"></div>
+            <div class="jsonl-list" id="census-rows-list"></div>
+          </div>
+
+          <!-- Subtab: Scan -->
+          <div class="sub-panel" id="cat-panel-scan">
+            <div class="inspector-header compact">
+              <h2 class="inspector-title">Scan graph6 Stream</h2>
+              <span class="cmd-tag" data-tip="CLI equivalent" data-tip-sub="dyadicgraph scan FILE">scan</span>
+            </div>
+
+            <div class="field-group">
+              <div class="section-row">
+                <label class="field-label" for="scan-stream-input">graph6 Catalog</label>
+                <span class="section-meta">1 record / line</span>
+              </div>
+              <textarea id="scan-stream-input" class="apple-textarea mono" rows="4" spellcheck="false">>>graph6<<
+IheA@GUAo
+C~
+FhCKG
+Gl`HGs
+El?G</textarea>
+            </div>
+
+            <div class="two-col">
+              <div class="field-group">
+                <label class="field-label" for="scan-min-deg">Min Degree</label>
+                <input type="number" id="scan-min-deg" class="apple-input mono" min="0" max="20" value="2" />
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="scan-target-mode">Target</label>
+                <select id="scan-target-mode" class="apple-select">
+                  <option value="dyadic" selected>--dyadic</option>
+                  <option value="length4">--length 4</option>
+                  <option value="length57">--length 5, 7</option>
+                </select>
+              </div>
+            </div>
+
+            <label class="toggle-row">
+              <span>Summary only <code class="tiny-code">--summary-only</code></span>
+              <input type="checkbox" id="scan-summary-only" class="apple-switch" />
+            </label>
+
+            <button type="button" class="primary-btn" id="btn-run-scan">Run Scan</button>
+
+            <div class="summary-banner" id="scan-summary-banner"></div>
+            <div class="jsonl-list" id="scan-rows-list"></div>
+          </div>
+
+          <!-- Subtab: Enumerate -->
+          <div class="sub-panel" id="cat-panel-enumerate">
+            <div class="inspector-header compact">
+              <h2 class="inspector-title">Enumerate Labeled</h2>
+              <span class="cmd-tag" data-tip="CLI equivalent" data-tip-sub="dyadicgraph enumerate ORDER">enumerate</span>
+            </div>
+
+            <div class="two-col">
+              <div class="field-group">
+                <label class="field-label" for="enum-order">Order (0–7)</label>
+                <select id="enum-order" class="apple-select mono">
+                  <option value="4">n = 4</option>
+                  <option value="5" selected>n = 5</option>
+                  <option value="6">n = 6</option>
+                </select>
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="enum-min-deg">Min Degree</label>
+                <input type="number" id="enum-min-deg" class="apple-input mono" min="0" max="6" value="3" />
+              </div>
+            </div>
+
+            <div class="inline-note" id="enum-meta-note">26 labeled graphs · click any graph6 record to preview</div>
+            <div class="g6-stream-list" id="enum-stream-list"></div>
+          </div>
+        </div>
+      </aside>
+    </main>
+
+    <!-- Bottom Collapsible CLI JSON Output Drawer -->
+    <section class="json-drawer" id="json-drawer" aria-label="CLI JSON Output" aria-hidden="true">
+      <div class="drawer-header">
+        <div class="drawer-title-group">
+          <span class="drawer-cmd mono" id="drawer-cmd">dyadicgraph inspect examples/petersen.edges</span>
+          <span class="drawer-exit" id="drawer-exit">exit 0</span>
+        </div>
+        <div class="drawer-actions">
+          <button type="button" class="link-btn" id="btn-copy-json">Copy JSON</button>
+          <button type="button" class="icon-btn small" id="btn-close-drawer" aria-label="Close drawer">✕</button>
+        </div>
+      </div>
+      <pre class="drawer-pre mono" id="drawer-output"></pre>
+    </section>
+  </div>
+
+  <!-- Native <dialog> for Formats & I/O (.edges / graph6) -->
+  <dialog id="io-dialog" class="apple-dialog">
+    <div class="dialog-header">
+      <div>
+        <h2 class="dialog-title">Formats & I/O</h2>
+        <p class="dialog-sub">Explicit-order edge lists (.edges) and canonical graph6</p>
+      </div>
+      <button type="button" class="icon-btn small" id="btn-close-io" aria-label="Close dialog">✕</button>
+    </div>
+
+    <div class="dialog-body">
+      <div class="sub-segments" role="tablist">
+        <button type="button" class="sub-seg-btn is-active" data-io-tab="edges">Edge List (.edges)</button>
+        <button type="button" class="sub-seg-btn" data-io-tab="graph6">graph6</button>
+      </div>
+
+      <div class="io-pane is-active" id="io-pane-edges">
+        <textarea id="io-edges-text" class="apple-textarea mono" rows="10" spellcheck="false"></textarea>
+        <div class="input-help">First non-comment line: <code>n ORDER</code> · undirected pairs in [0, ORDER) · loops &amp; duplicates rejected.</div>
+      </div>
+
+      <div class="io-pane" id="io-pane-graph6">
+        <input type="text" id="io-g6-text" class="apple-input mono" spellcheck="false" />
+        <div class="input-help">Canonical upper-triangular encoding · optional <code>&gt;&gt;graph6&lt;&lt;</code> header · sparse6/digraph6 unsupported.</div>
+      </div>
+
+      <div class="io-guard-row">
+        <label class="field-label" for="io-max-order">Order Safety Guard <code class="tiny-code">max_order</code></label>
+        <input type="number" id="io-max-order" class="apple-input mono compact-num" value="10000" min="0" max="100000" />
+      </div>
+    </div>
+
+    <div class="dialog-footer">
+      <button type="button" class="secondary-btn" id="btn-copy-io">Copy Format</button>
+      <button type="button" class="primary-btn" id="btn-apply-io">Load Graph</button>
+    </div>
+  </dialog>
+
+  <!-- Global Smooth Animated Floating Tooltip -->
+  <div id="floating-tooltip" class="floating-tooltip" role="tooltip" aria-hidden="true">
+    <div class="tip-row">
+      <span class="tip-title" id="tip-title"></span>
+      <kbd class="tip-kbd" id="tip-kbd"></kbd>
+    </div>
+    <div class="tip-sub" id="tip-sub"></div>
+  </div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
